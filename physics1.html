@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JEE Main Mock Test - Physics Only</title>
+    <style>
+        :root {
+            --primary-color: #007bff;
+            --secondary-color: #f8f9fa;
+            --text-color: #333;
+            --border-color: #dee2e6;
+            --correct-color: #28a745;
+            --wrong-color: #dc3545;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f4f4f4;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        header {
+            background-color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .exam-info h1 { font-size: 1.2rem; color: var(--text-color); }
+
+        .timer-container {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--wrong-color);
+            background: #fff0f0;
+            padding: 5px 15px;
+            border-radius: 5px;
+            border: 1px solid var(--wrong-color);
+        }
+
+        .main-container {
+            display: flex;
+            margin-top: 70px;
+            height: calc(100vh - 70px);
+        }
+
+        .question-palette {
+            width: 300px;
+            background: white;
+            border-left: 1px solid var(--border-color);
+            padding: 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .palette-header {
+            font-weight: bold;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .q-num-btn {
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            background: white;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+
+        .q-num-btn.answered { background-color: var(--correct-color); color: white; border-color: var(--correct-color); }
+        .q-num-btn.current { border-color: var(--primary-color); background-color: #e7f1ff; font-weight: bold; box-shadow: inset 0 0 0 1px var(--primary-color); }
+
+        .question-area { flex: 1; padding: 30px; overflow-y: auto; }
+        .question-card { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); max-width: 900px; margin: 0 auto; }
+        .question-text { font-size: 1.1rem; margin-bottom: 20px; line-height: 1.6; font-weight: 500; }
+        .options-container { display: flex; flex-direction: column; gap: 12px; }
+        .option-label { display: flex; align-items: center; padding: 12px 15px; border: 2px solid var(--border-color); border-radius: 6px; cursor: pointer; transition: all 0.2s; }
+        .option-label:hover { background-color: #f8f9fa; }
+        .option-label input { margin-right: 15px; transform: scale(1.2); }
+        .action-buttons { display: flex; justify-content: space-between; margin-top: 30px; max-width: 900px; margin-left: auto; margin-right: auto; }
+        .btn { padding: 10px 25px; border: none; border-radius: 5px; cursor: pointer; font-size: 1rem; font-weight: bold; }
+        .btn-primary { background-color: var(--primary-color); color: white; }
+        .btn-submit { background-color: var(--correct-color); color: white; }
+
+        #result-screen {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+
+        .result-card { background: white; padding: 30px; border-radius: 10px; width: 450px; text-align: center; }
+        .score-summary { display: grid; grid-template-columns: 1fr; gap: 15px; margin: 20px 0; }
+        .stat-item { padding: 15px; background: #f8f9fa; border-radius: 5px; text-align: left; }
+
+        .inspect-correct { background-color: #d4edda !important; border-color: #28a745 !important; }
+        .inspect-wrong { background-color: #f8d7da !important; border-color: #dc3545 !important; }
+        .correct-badge { margin-left: auto; color: #28a745; font-weight: bold; }
+
+        @media (max-width: 768px) {
+            .main-container { flex-direction: column; }
+            .question-palette { width: 100%; height: auto; order: -1; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="exam-info">
+            <h1>JEE (Main) Physics - Minor 13</h1>
+            <small>Unit: work power and energy, thermodynamics, rotational motion, gravitation,2D,mass momentum, motion</small>
+        </div>
+        <div class="timer-container" id="timer">02:15:00</div>
+    </header>
+
+    <div class="main-container" id="quiz-interface">
+        <div class="question-area">
+            <div class="question-card">
+                <div class="question-header" style="margin-bottom: 15px; color: #666;">
+                    Physics &gt; Question <span id="q-display-num">1</span>
+                </div>
+                <div class="question-text" id="question-text"></div>
+                
+                <div id="image-container" style="text-align: center; margin-bottom: 20px; display: none;">
+                    <img id="question-image" src="" alt="Question Diagram" style="max-width: 100%; border: 1px solid #ddd; border-radius: 4px; padding: 5px;">
+                </div>
+
+                <div class="options-container" id="options-container"></div>
+            </div>
+
+            <div class="action-buttons">
+                <button class="btn" style="background: #ccc;" onclick="prevQuestion()">Previous</button>
+                <button class="btn btn-primary" id="next-btn" onclick="nextQuestion()">Save & Next</button>
+            </div>
+        </div>
+
+        <div class="question-palette">
+            <div class="palette-header">Physics Questions</div>
+            <div class="grid-container" id="palette-grid"></div>
+
+            <div style="margin-top: auto; padding-top: 20px;">
+                <button class="btn btn-submit" style="width: 100%;" onclick="submitExam()">Submit Physics Section</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="result-screen">
+        <div class="result-card">
+            <h2>Physics Summary</h2>
+            <div class="score-summary">
+                <div class="stat-item" style="background: #e7f1ff; border: 1px solid var(--primary-color);">
+                    <strong>Final Score:</strong> <span id="total-score">0</span> / <span id="max-score">100</span>
+                </div>
+                <div class="stat-item" style="background: #fff3cd; border: 1px solid #ffeeba;">
+                    <strong>Accuracy:</strong> <span id="res-accuracy">0</span>%
+                </div>
+                <div class="stat-item">Correct: <span id="res-correct" style="color:var(--correct-color)">0</span></div>
+                <div class="stat-item">Incorrect: <span id="res-wrong" style="color:var(--wrong-color)">0</span></div>
+                <div class="stat-item">Unattempted: <span id="res-unattempted">0</span></div>
+            </div>
+            <button class="btn btn-primary" onclick="startInspect()">Review Answers</button>    
+        </div>
+    </div>
+
+    <script>
+        const physicsData = [
+            { id: 1, text: "Question 1", image: "phywpe/q (1).png", options: ["A", "B", "C", "D"], answer: 4 },
+            { id: 2, text: "Question 2", image: "phywpe/q (2).png", options: ["A", "B", "C", "D"], answer: 1 },
+            { id: 3, text: "Question 3", image: "phywpe/q (3).png", options: ["A", "B", "C", "D"], answer: 1 },
+            { id: 4, text: "Question 4", image: "phywpe/q (4).png", options: ["A", "B", "C", "D"], answer: 1 },
+            { id: 5, text: "Question 5", image: "phywpe/q (5).png", options: ["A", "B", "C", "D"], answer: 1 },
+            { id: 6, text: "Question 6", image: "phywpe/q (6).png", options: ["A", "B", "C", "D"], answer: 4 },
+            { id: 7, text: "Question 7", image: "phythm/q (1).png", options: ["300", "276", "378", "350"], answer: 4 },
+            { id: 8, text: "Question 8", image: "phythm/q (2).png", options: ["300", "276", "378", "350"], answer: 1 },
+            { id: 9, text: "Question 9", image: "phythm/q (3).png", options: ["A", "B", "C", "D"], answer: 1 },
+            { id: 10, text: "Question 10", image: "phythm/q (4).png", options: ["481", "576", "398", "658"], answer: 1 },
+            { id: 11, text: "Question 11", image: "phythm/q (5).png", options: ["4", "12", "10", "7"], answer: 4 },
+            { id: 12, text: "Question 12", image: "phythm/q (6).png", options: ["A", "B", "C", "D"], answer: 4 },
+            { id: 13, text: "Question 13", image: "phythm/q (7).png", options: ["A", "B", "C", "D"], answer: 2 },
+            { id: 14, text: "Question 14", image: "phythm/q (8).png", options: ["890", "450", "500", "800"], answer: 3 },
+            { id: 15, text: "Question 15", image: "phythm/q (9).png", options: ["A", "B", "C", "D"], answer: 2 },
+            { id: 16, text: "Question 16", image: "phythm/q (10).png", options: ["A", "B", "C", "D"], answer: 4 },
+            { id: 17, text: "Question 17", image: "phyrm/q (1).png", options: ["A", "B", "C", "D"], answer: 2 },
+            { id: 18, text: "Question 18", image: "phyrm/q (2).png", options: ["A", "B", "C", "D"], answer: 2 },
+            { id: 19, text: "Question 19", image: "phyrm/q (3).png", options: ["A", "B", "C", "D"], answer: 3 },
+            { id: 20, text: "Question 20", image: "phyrm/q (4).png", options: ["A", "B", "C", "D"], answer: 2 },
+            { id: 21, text: "Question 21", image: "phyrm/q (5).png", options: ["A", "B", "C", "D"], answer: 1 },
+            { id: 22, text: "Question 22", image: "phyrm/q (6).png", options: ["30", "27", "37", "35"], answer: 1 },
+            { id: 23, text: "Question 23", image: "phyrm/q (7).png", options: ["A", "B", "C", "D"], answer: 4 },
+            { id: 24, text: "Question 24", image: "phyrm/q (8).png", options: ["231", "189", "123", "162"], answer: 4 },
+            { id: 25, text: "Question 25", image: "phyrm/q (9).png", options: ["A", "B", "C", "D"], answer: 2 },
+            { id: 26, text: "Question 26", image: "phyrm/q (10).png", options: ["4", "2", "8", "9"], answer: 2 },
+            { id: 27, text: "Question 27", image: "phyrm/q (11).png", options: ["A", "B", "C", "D"], answer: 4 },
+            { id: 28, text: "Question 28", image: "phyrm/q (12).png", options: ["9", "43", "21", "16"], answer: 4 },
+            { id: 29, text: "Question 29", image: "phyrm/q (13).png", options: ["89", "231", "123", "109"], answer: 4 },
+            { id: 30, text: "Question 30", image: "phyrm/q (14).png", options: ["A", "B", "C", "D"], answer: 1 },
+            { id: 31, text: "Question 31", image: "phyrm/q (15).png", options: ["17", "43", "91", "4"], answer: 1 },
+            { id: 32, text: "Question 32", image: "phyrm/q (16).png", options: ["A", "B", "C", "D"], answer: 1 },
+            { id: 33, text: "Question 33", image: "phyrm/q (17).png", options: ["319", "204", "301", "265"], answer: 4 },
+            { id: 34, text: "Question 34", image: "phyrm/q (18).png", options: ["A", "B", "C", "D"], answer: 2 },
+            { id: 35, text: "Question 35", image: "phygr/q (1).png", options: ["A", "B", "C", "D"], answer: 1 },
+            { id: 36, text: "Question 36", image: "phygr/q (2).png", options: ["A", "B", "C", "D"], answer: 4 },
+            { id: 37, text: "Question 37", image: "phygr/q (3).png", options: ["A", "B", "C", "D"], answer: 4 },
+            { id: 38, text: "Question 38", image: "phygr/q (4).png", options: ["A", "B", "C", "D"], answer: 2 },
+            { id: 39, text: "Question 39", image: "phygr/q (5).png", options: ["A", "B", "C", "D"], answer: 3 },
+            { id: 40, text: "Question 40", image: "phymt2/q (1).png", options: ["A", "B", "C", "D"], answer: 3 },
+            { id: 41, text: "Question 41", image: "phymt2/q (2).png", options: ["A", "B", "C", "D"], answer: 3 },
+            { id: 42, text: "Question 42", image: "phymt2/q (3).png", options: ["A", "B", "C", "D"], answer: 1 },
+            { id: 43, text: "Question 43", image: "phymt2/q (4).png", options: ["A", "B", "C", "D"], answer: 1 },
+            { id: 44, text: "Question 44", image: "phymmc/q (1).png", options: ["A", "B", "C", "D"], answer: 3 },
+            { id: 45, text: "Question 45", image: "phymmc/q (2).png", options: ["A", "B", "C", "D"], answer: 4 },
+            { id: 46, text: "Question 46", image: "phymmc/q (3).png", options: ["A", "B", "C", "D"], answer: 4 },
+            { id: 47, text: "Question 47", image: "phymotion/q (1).png", options: ["A", "B", "C", "D"], answer: 4 },
+            { id: 48, text: "Question 48", image: "phymotion/q (2).png", options: ["A", "B", "C", "D"], answer: 4 },
+            { id: 49, text: "Question 49", image: "phymotion/q (3).png", options: ["A", "B", "C", "D"], answer: 1 },
+            { id: 50, text: "Question 50", image: "phymotion/q (4).png", options: ["A", "B", "C", "D"], answer: 1 },
+        ];
+
+        let currentIndex = 0;
+        let userAnswers = {};
+        let isInspectMode = false;
+        
+        // UPDATED: 2 hours 15 minutes = 135 minutes = 8100 seconds
+        let timeLeft = 135 * 60; 
+        let timerInterval; 
+
+        window.onload = () => {
+            startTimer();
+            loadQuestion();
+            renderPalette();
+        };
+
+        function startTimer() {
+            const display = document.getElementById('timer');
+            timerInterval = setInterval(() => {
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    submitExam();
+                } else {
+                    timeLeft--;
+                    
+                    // Logic to display Hours:Minutes:Seconds
+                    let h = Math.floor(timeLeft / 3600);
+                    let m = Math.floor((timeLeft % 3600) / 60);
+                    let s = timeLeft % 60;
+
+                    // Formats as 02:15:00
+                    display.textContent = 
+                        `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+                }
+            }, 1000);
+        }
+
+        function loadQuestion() {
+            const q = physicsData[currentIndex];
+            document.getElementById('q-display-num').textContent = currentIndex + 1;
+            document.getElementById('question-text').textContent = q.text;
+            
+            const imgContainer = document.getElementById('image-container');
+            const img = document.getElementById('question-image');
+            if(q.image) {
+                img.src = q.image;
+                imgContainer.style.display = 'block';
+            } else {
+                imgContainer.style.display = 'none';
+            }
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+
+            q.options.forEach((opt, i) => {
+                const val = i + 1;
+                const label = document.createElement('label');
+                label.className = 'option-label';
+                
+                const input = document.createElement('input');
+                input.type = 'radio';
+                input.name = 'phys_opt';
+                input.value = val;
+                if(userAnswers[currentIndex] === val) input.checked = true;
+
+                if(isInspectMode) {
+                    input.disabled = true;
+                    if(val === q.answer) {
+                        label.classList.add('inspect-correct');
+                        label.innerHTML += `<span class="correct-badge">✓ Correct</span>`;
+                    } else if(userAnswers[currentIndex] === val) {
+                        label.classList.add('inspect-wrong');
+                    }
+                } else {
+                    input.onclick = () => {
+                        userAnswers[currentIndex] = val;
+                        renderPalette();
+                    };
+                }
+
+                label.prepend(input);
+                label.appendChild(document.createTextNode(opt));
+                container.appendChild(label);
+            });
+        }
+
+        function renderPalette() {
+            const grid = document.getElementById('palette-grid');
+            grid.innerHTML = '';
+            physicsData.forEach((_, i) => {
+                const btn = document.createElement('button');
+                btn.className = `q-num-btn ${i === currentIndex ? 'current' : ''} ${userAnswers[i] ? 'answered' : ''}`;
+                btn.textContent = i + 1;
+                btn.onclick = () => { currentIndex = i; loadQuestion(); renderPalette(); };
+                grid.appendChild(btn);
+            });
+        }
+
+        function nextQuestion() {
+            if (currentIndex < physicsData.length - 1) {
+                currentIndex++;
+                loadQuestion();
+                renderPalette();
+            }
+        }
+
+        function prevQuestion() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                loadQuestion();
+                renderPalette();
+            }
+        }
+
+        function submitExam() {
+            // Stop the timer immediately
+            clearInterval(timerInterval);
+
+            let score = 0, correct = 0, wrong = 0, unattempted = 0;
+            physicsData.forEach((q, i) => {
+                if(!userAnswers[i]) unattempted++;
+                else if(userAnswers[i] === q.answer) { correct++; score += 4; }
+                else { wrong++; score -= 1; }
+            });
+
+            // Calculate Accuracy: (Correct / Attempted) * 100
+            const attempted = correct + wrong;
+            const accuracy = attempted > 0 ? ((correct / attempted) * 100).toFixed(1) : 0;
+
+            document.getElementById('total-score').textContent = score;
+            document.getElementById('res-correct').textContent = correct;
+            document.getElementById('res-wrong').textContent = wrong;
+            document.getElementById('res-unattempted').textContent = unattempted;
+            document.getElementById('res-accuracy').textContent = accuracy;
+            document.getElementById('result-screen').style.display = 'flex';
+        }
+
+        function startInspect() {
+            isInspectMode = true;
+            document.getElementById('result-screen').style.display = 'none';
+            document.getElementById('next-btn').textContent = "Next Question";
+            currentIndex = 0;
+            loadQuestion();
+            renderPalette();
+        }
+    </script>
+</body>
+</html>
